@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exoesqueleto de mano · TFG</title>
+<meta name="claude:search" content="Web de un proyecto de fin de grado de Mecatrónica Industrial: un exoesqueleto de mano de bajo coste. Presenta el proyecto, el equipo y la planificación, e incluye un modelo 3D interactivo de un guante exoesqueleto de mano de bajo coste: guante de neopreno con tendones de hilo de pesca, cinco servos MG996R en una base impresa sobre el antebrazo, tubos PTFE, anclaje de muñeca, Arduino Nano y fuente externa. La mano se abre y se cierra con botones y deslizadores y puede mover el guante real por USB. Incluye piezas imprimibles en OpenSCAD/STL, montaje, electrónica y lista de material.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: proyecto de taller de estudiantes, claro y práctico
+IDEA: la mesa del taller con el prototipo montado, que se puede girar y mover
+PICTURE: visor 3D grande: brazo con guante de neopreno, servos naranjas en el antebrazo, hilos rojos, Arduino y fuente en la mesa
+COLOUR and TYPE: gris taller oscuro en el visor, naranja PETG de acento, rojo hilo; Patrick Hand para títulos + Nunito
+LAYOUT: visor a todo ancho con panel de mando a la derecha; debajo piezas, montaje, electrónica y material
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#15181d);--ink:light-dark(#1b2230,#e6eaf1);--card:light-dark(#fff,#1e232a);--line:light-dark(#d6dbe3,#323a45);
+--mut:light-dark(#5b6576,#a3acba);--org:#f08a24;--red:light-dark(#d4261c,#ff5a4f);--blue:light-dark(#2464c8,#6fa6ff);--ok:light-dark(#1d7a46,#5fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Patrick Hand',cursive;font-weight:400;line-height:1.05;margin:0 0 .35em;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:34px}h3{font-size:23px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 0 10px}
+.sub{color:var(--mut);margin:0;font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--mut)}.pill.on i{background:var(--ok)}.pill.on{border-color:var(--ok)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:#1b1e23}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;height:min(76vh,700px);min-height:420px}
+#c3d{position:absolute;inset:0}
+#c3d canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.lbl{font:600 12px Nunito,sans-serif;color:#fff;background:rgba(20,22,26,.78);border:1px solid rgba(255,255,255,.25);padding:3px 8px;border-radius:12px;white-space:nowrap;pointer-events:none;transform:translateY(-14px)}
+.lbl.o{border-color:var(--org)}.lbl.r{border-color:#ff5a4f}
+.hidelbl .lbl{display:none}
+.cams{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;right:10px}
+.cams button{min-height:36px;font-size:14px;padding:0 12px;background:rgba(20,22,26,.8);color:#fff;border-color:rgba(255,255,255,.3)}
+.cams button.act{border-color:var(--org);color:var(--org)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5de;font-size:15px;z-index:1}
+.hint{position:absolute;left:12px;bottom:10px;color:#aeb6c2;font-size:13px;z-index:2}
+.panel{background:var(--card);padding:14px 14px 10px;border-left:1.5px solid var(--line);overflow:auto;max-height:min(76vh,700px)}
+@media(max-width:900px){.panel{border-left:0;border-top:1.5px solid var(--line);max-height:none}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.big{flex:1 1 80px;min-height:54px;font:22px 'Patrick Hand',cursive}
+.op{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.cl{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.pri{background:var(--ink)!important;color:var(--card)!important}
+.small{min-height:38px;font-size:14px;padding:0 10px}
+.f{display:grid;grid-template-columns:5em minmax(0,1fr) 3em;align-items:center;gap:8px}
+.f label{font-family:'Patrick Hand',cursive;font-size:19px}
+.f output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+input[type=range]{width:100%;height:40px;accent-color:var(--red);margin:0}
+.ph{font-family:'Patrick Hand',cursive;font-size:21px;margin:12px 0 4px}
+.note{font-size:13.5px;color:var(--mut)}
+.help{border:2px dashed var(--red);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
+.help[hidden]{display:none}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:8px 14px;font-size:15px}
+nav a:hover{border-color:var(--org)}
+section{padding:28px 0 6px}
+.lead{max-width:72ch}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:14px}
+.part{background:var(--card);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.part img{width:100%;aspect-ratio:10/7;object-fit:cover;background:#f6f3e6;display:block}
+.part div{padding:10px 14px 14px}
+.part h3{margin-bottom:4px}
+.part p{margin:0 0 6px;font-size:14.5px}
+.tag{display:inline-block;font-size:12.5px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin:2px 4px 0 0;color:var(--mut);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px 18px}
+.card ol,.card ul{padding-left:1.2em;margin:.3em 0}.card li{margin:.25em 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px;border-radius:12px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:'Patrick Hand',cursive;font-size:18px;font-weight:400}
+td.n,th.n{text-align:right;white-space:nowrap}
+tfoot td{font-weight:700}
+figure{margin:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--mut);padding:6px 4px 0}
+.figs{overflow-x:auto}.figs svg{min-width:640px}
+pre{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;max-height:420px}
+code{overflow-wrap:anywhere}
+details summary{cursor:pointer;font-family:'Patrick Hand',cursive;font-size:21px;min-height:36px}
+#log{height:110px;overflow:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px;font:12.5px/1.4 ui-monospace,monospace;white-space:pre-wrap;margin:6px 0}
+footer{padding:30px 0 40px;font-size:14px;color:var(--mut);border-top:1.5px solid var(--line);margin-top:30px}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1.5px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:14px;min-height:56px}
+.brand{font:24px 'Patrick Hand',cursive;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand b{color:var(--org);font-weight:400}
+.topbar nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+.topbar nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+.topbar nav a:hover{background:var(--card)}
+.hero{padding:34px 0 18px}
+.hero h1{font-size:clamp(38px,6vw,60px);max-width:16ch}
+.hero p{font-size:18px;max-width:60ch;margin:0 0 14px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;text-decoration:none;font-weight:700;border:1.5px solid var(--ink);color:var(--ink)}
+.cta a.main{background:var(--org);border-color:var(--org);color:#1b1206}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:18px 0 6px}
+.fact{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+.fact b{display:block;font:30px 'Patrick Hand',cursive;color:var(--org);line-height:1.1}
+.fact span{font-size:14px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;counter-reset:s}
+.step{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
+.step h3::before{counter-increment:s;content:counter(s) ". ";color:var(--org)}
+.step p{margin:0;font-size:15px}
+.tl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.tl li{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px}
+.tl time{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;white-space:nowrap}
+.tl .st{font-size:13px;border-radius:10px;padding:2px 10px;white-space:nowrap;border:1px solid var(--line);color:var(--mut)}
+.tl li.now{border-color:var(--org)}.tl li.now .st{background:var(--org);border-color:var(--org);color:#1b1206}
+.tl li.done{opacity:.7}
+@media(max-width:600px){.tl li{grid-template-columns:minmax(0,1fr) auto}.tl time{grid-column:1/-1;order:-1}}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.person{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center}
+.av{width:52px;height:52px;border-radius:50%;background:var(--org);color:#1b1206;display:grid;place-items:center;font:24px 'Patrick Hand',cursive;flex:none}
+.person b{display:block}.person span{font-size:14px;color:var(--mut)}
+html{scroll-padding-top:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="brand" href="#inicio">Exo<b>mano</b></a><nav aria-label="Secciones"><a href="#modelo">Modelo 3D</a><a href="#proyecto">Proyecto</a><a href="#funciona">Cómo funciona</a><a href="#piezas">Piezas</a><a href="#electronica">Electrónica</a><a href="#material">Presupuesto</a><a href="#plan">Planificación</a><a href="#equipo">Equipo</a></nav></div></div>
+<div class="wrap" id="inicio">
+<div class="hero">
+<h1>Exoesqueleto de mano de bajo coste</h1>
+<p>Nuestro TFG de Mecatrónica Industrial: un guante de neopreno que abre y cierra la mano con tendones de hilo de pesca, movidos por servos que van en el antebrazo. Pensado para gente con problemas para flexionar los dedos, y hecho con piezas impresas en 3D y un Arduino.</p>
+<div class="cta"><a class="main" href="#modelo">Mover el modelo 3D</a><a href="#piezas">Ver las piezas</a></div>
+<div class="facts"><div class="fact"><b>5</b><span>servos, uno por dedo</span></div><div class="fact"><b>≈ 109 €</b><span>coste del prototipo</span></div><div class="fact"><b>7 piezas</b><span>impresas en PETG</span></div><div class="fact"><b>Mayo 2027</b><span>defensa del proyecto</span></div></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin:6px 0 10px" id="modelo"><h2 style="margin:0">Modelo 3D</h2><span class="pill" id="pill"><i></i><span id="modo">Simulación</span></span></div>
+
+<div class="stage">
+<div class="view">
+<div id="c3d" aria-label="Modelo 3D del guante exoesqueleto montado en el brazo"></div>
+<div id="loading">Cargando el modelo 3D…</div>
+<div class="cams" id="cams">
+<button type="button" data-v="libre" class="act">Libre</button><button type="button" data-v="lateral">Lateral</button><button type="button" data-v="palma">Palma</button><button type="button" data-v="servos">Servos</button><button type="button" data-v="mesa">Mesa</button><button type="button" id="bLbl">Etiquetas: sí</button>
+</div>
+<div class="hint">Arrastra para girar · rueda para zoom · botón derecho para mover</div>
+</div>
+<div class="panel">
+<div class="row">
+<button class="big op" id="bA" type="button">Abrir</button><button class="big cl" id="bC" type="button">Cerrar</button><button class="big" id="bP" type="button">Parar</button>
+</div>
+<div class="row" style="margin-top:8px" id="presets"></div>
+<div class="ph">Cada dedo</div>
+<div id="fingers"></div>
+<div class="f"><label for="vel">Velocidad</label><input type="range" id="vel" min="2" max="30" value="8" style="direction:rtl;accent-color:var(--blue)"><output id="velo">8 ms/°</output></div>
+<p class="note">Teclas: A abre, C cierra, espacio para.</p>
+<div class="ph">Guante real (USB)</div>
+<div class="row"><button class="pri" id="bCon" type="button">Conectar Arduino</button><button id="bDis" type="button" hidden>Desconectar</button></div>
+<div class="help" id="help" hidden><b>Dentro de Claude el navegador no deja usar el USB.</b> Abrid <code>web/index.html</code> de la carpeta del proyecto en Chrome o Edge, en el ordenador con el Arduino enchufado.</div>
+<details style="margin-top:8px"><summary>Consola serie</summary><div id="log"></div></details>
+</div>
+</div>
+
+
+<section id="proyecto">
+<h2>El proyecto</h2>
+<div class="grid2">
+<div class="card"><h3>El problema</h3><p>Hay mucha gente que no puede cerrar bien la mano: después de un ictus, por lesiones de tendones o por enfermedades que quitan fuerza. Los guantes de rehabilitación que hay en el mercado funcionan, pero cuestan bastante y no se adaptan a cualquier mano.</p></div>
+<div class="card"><h3>Lo que queremos hacer</h3><ul><li>Un prototipo que ayude a agarrar objetos y a hacer trabajos de precisión.</li><li>Barato, con piezas impresas en 3D que cualquiera puede repetir.</li><li>Control electrónico y adaptable a distintos tamaños de mano.</li><li>Y de paso, aprender a fondo mecánica, electrónica y programación.</li></ul></div>
+<div class="card"><h3>Qué tiene de distinto</h3><p>Frente a productos como el Saebo Glove, que abre la mano con muelles, el nuestro cierra los dedos con motores y se controla desde el ordenador o con un botón. Todo es abierto: los archivos de las piezas se pueden cambiar con las medidas de cada persona.</p></div>
+</div>
+</section>
+
+<section id="funciona">
+<h2>Cómo funciona</h2>
+<div class="steps">
+<div class="step"><h3>La orden</h3><p>Pulsas el botón o lo mandas desde la web (abrir, cerrar o mover un dedo).</p></div>
+<div class="step"><h3>El Arduino</h3><p>Un Arduino Nano recibe la orden y mueve cada servo poco a poco hasta su ángulo.</p></div>
+<div class="step"><h3>Los servos</h3><p>Cada MG996R gira su polea y enrolla el hilo trenzado, que va por un tubo PTFE hasta la muñeca.</p></div>
+<div class="step"><h3>El dedo cierra</h3><p>El hilo pasa por anillas en la palma y tira de la punta del dedo. Al soltarlo, la goma del dorso lo abre.</p></div>
+</div>
+</section>
+
+
+<section id="piezas">
+<h2>Piezas a imprimir</h2>
+<p class="lead">Todas en OpenSCAD, con las medidas arriba del archivo para cambiarlas. Están los .scad y los .stl ya exportados en la carpeta <code>exoesqueleto-guante/piezas</code>. PETG mejor que PLA: aguanta más el calor del servo y no se parte al doblar. Antes de imprimir la base, medid vuestro MG996R con el calibre, que cada fabricante varía un poco.</p>
+<div class="parts" id="parts"></div>
+</section>
+
+<section id="montaje">
+<h2>Montaje</h2>
+<div class="grid2">
+<div class="card"><h3>Antebrazo</h3><ol>
+<li>Centrar los servos con el sketch (todos a "abierto") <b>antes</b> de poner las poleas.</li>
+<li>Servos en la base, uno sí y uno no girados, con 4 tornillos M3 cada uno. El eje de los pares va hacia un lado y el de los impares hacia el otro.</li>
+<li>Disco redondo del servo dentro del rebaje de la polea, una gota de epoxi y tornillo central M3x12.</li>
+<li>Topes de tubo pegados en su sitio (están marcados por los agujeros de la bandeja) y un M3x10 desde abajo.</li>
+<li>Goma EVA de 10 mm debajo de la base y 2 velcros de 25 mm por las ventanas.</li>
+</ol></div>
+<div class="card"><h3>Guante y tendones</h3><ol>
+<li>Con el guante puesto, marcar con tiza el centro de cada falange por la palma y por el dorso.</li>
+<li>Coser las anillas (nylon) y pegar con pegamento de contacto. Los dedales igual, en las puntas.</li>
+<li>Anclaje de muñeca en la parte de la palma, con velcro de 20 mm.</li>
+<li>Tubo PTFE de cada tope hasta su agujero del anclaje (unos 22 cm cada uno; cortad con cúter, recto).</li>
+<li>Hilo trenzado: nudo en el ojal del dedal, por las anillas, por el anclaje, por el tubo, por el tope y a la polea. Tensar con la mano abierta y hacer el nudo arriba.</li>
+<li>Goma por el dorso: del ojal del dedal a un punto cosido en el dorso de la mano, un poco estirada.</li>
+</ol></div>
+</div>
+<div style="margin-top:14px"><figure><img src="png/montaje_base.png" alt="Base de servos con los cinco servos, las poleas y los topes de tubo montados" style="width:100%;border-radius:8px;background:#f6f3e6"><figcaption>Comprobación del montaje en OpenSCAD (montaje_base.scad): las poleas no se tocan (quedan 2 mm entre vecinas) y cada hilo sale a 45° hacia su tope.</figcaption></figure></div>
+</section>
+
+<section id="electronica">
+<h2>Electrónica con fuente externa</h2>
+<p class="lead">El Arduino va suelto en la mesa, por USB al ordenador (así también se controla desde esta página). Los servos van con una fuente de 6 V y 5 A aparte, a través de una placa perforada de reparto. Las masas, todas juntas.</p>
+<div class="figs"><figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="Esquema: fuente de 6 V 5 A con interruptor a la placa de reparto con condensador y cinco conectores de servo; Arduino Nano por USB al PC, señales D3 D5 D6 D9 D10 a la placa y GND común">
+<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+<rect x="20" y="40" width="160" height="70" rx="8"/><rect x="230" y="55" width="80" height="40" rx="6"/>
+<rect x="360" y="30" width="220" height="120" rx="8"/><rect x="640" y="30" width="230" height="120" rx="8"/>
+<rect x="360" y="210" width="220" height="80" rx="8"/><rect x="40" y="215" width="140" height="70" rx="8"/>
+</g>
+<g fill="none" stroke="var(--red)" stroke-width="3"><path d="M180 75 H230 M310 75 H360 M580 60 H640"/></g>
+<g fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M580 250 H610 V120 H640 M470 210 V150"/></g>
+<g fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"><path d="M100 110 V320 H760 V150 M470 290 V320 M180 250 H360"/></g>
+<g font-family="Patrick Hand,cursive" font-size="18" fill="currentColor" text-anchor="middle">
+<text x="100" y="72">Fuente 6 V 5 A</text><text x="100" y="94" font-size="15">jack 5,5 × 2,1</text>
+<text x="270" y="80" font-size="15">interruptor</text>
+<text x="470" y="62">Placa de reparto</text><text x="470" y="86" font-size="15">raíl 6 V + GND, cable 0,75 mm²</text><text x="470" y="108" font-size="15">condensador 1000 µF 16 V</text><text x="470" y="130" font-size="15">5 conectores de servo</text>
+<text x="755" y="72">5 × MG996R</text><text x="755" y="96" font-size="15">marrón GND · rojo 6 V</text><text x="755" y="118" font-size="15">naranja señal</text>
+<text x="470" y="245">Arduino Nano</text><text x="470" y="268" font-size="15">alimentado por el USB</text>
+<text x="110" y="246">PC</text><text x="110" y="268" font-size="15">USB: control y 5 V</text>
+<text x="205" y="68" font-size="15" fill="var(--red)">6 V</text>
+<text x="618" y="275" font-size="15" fill="var(--blue)">D3 D5 D6 D9 D10</text>
+<text x="430" y="315" font-size="15">GND común (fuente, placa de reparto y Nano)</text>
+</g>
+</svg>
+<figcaption>Nunca unir el pin 5V del Nano al raíl de 6 V. Solo se juntan las masas. El interruptor es para cortar los servos rápido si algo tira de más.</figcaption>
+</figure></div>
+<table class="stack" style="margin-top:12px">
+<thead><tr><th>Dedo</th><th>Servo en la base</th><th>Pin Nano</th><th>Lado del hilo</th></tr></thead>
+<tbody id="pins"></tbody></table>
+<p class="note">Los servos de la base se cuentan del codo a la muñeca (1 a 5). Así cada lado de la base lleva sus tubos sin cruzarse.</p>
+</section>
+
+<section id="material">
+<h2>Material y precio aproximado</h2>
+<table class="stack"><thead><tr><th>Componente</th><th>Para qué</th><th class="n">Cant.</th><th class="n">€ aprox.</th></tr></thead><tbody id="bom"></tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n" id="tot"></td></tr></tfoot></table>
+<p class="note">Precios orientativos (AliExpress / Amazon España / tienda de electrónica), sin comparar tienda por tienda.</p>
+</section>
+
+<section id="plan">
+<h2>Planificación</h2>
+<ol class="tl" id="tl"></ol>
+<p class="note">El estado sale de la fecha de hoy según el calendario que nos marcamos, no de si cada fase está hecha.</p>
+</section>
+
+<section id="equipo">
+<h2>Equipo</h2>
+<div class="team">
+<div class="person"><div class="av">G</div><div><b>Gabriel Sepúlveda Bernal</b><span>Diseño, electrónica y programación</span></div></div>
+<div class="person"><div class="av">J</div><div><b>Jacobo González Valero</b><span>Diseño, electrónica y programación</span></div></div>
+<div class="person"><div class="av">I</div><div><b>Izan Esteban González</b><span>Diseño, electrónica y programación</span></div></div>
+</div>
+<p class="note">Los tres hacemos de todo: no hay reparto fijo de tareas.</p>
+</section>
+
+<section id="codigo">
+<h2>Código del Arduino</h2>
+<p class="lead">Es el mismo de la v2: <code>guante_control_serie.ino</code>, a 115200 baudios. Acepta las órdenes de esta página (C, A, P, D i v, M, V, L, ?) y el botón en D2 sigue valiendo. Está en la carpeta del proyecto.</p>
+</section>
+<footer><b>Exoesqueleto de mano de bajo coste</b> · Proyecto intermodular de CFGS Mecatrónica Industrial · Salesianos Atocha, Madrid · Curso 2026/27.<br> Medidas de servo según ficha del MG996R (40,7 × 19,7 × 42,9 mm). El resto de cotas de montaje (altura de pestaña, disco del servo) hay que comprobarlas con calibre antes de imprimir.</footer>
+</div>
+
+<script>
+{
+const PARTS=[
+["base_servos","Base de servos","La bandeja donde van los 5 MG996R en fila, uno sí y uno no girados. Ventanas para el velcro y salida de cables por el lado del codo.",["1 unidad","PETG","20 % relleno","~45 g","imprimir boca abajo"]],
+["tope_tubo","Tope de tubo PTFE","Donde acaba el tubo en la base. El hilo sale de la polea a 45° y entra por aquí.",["5 unidades","PETG","100 % relleno","~17 g las 5"]],
+["polea_mg996r","Polea Ø26","Se encaja sobre el disco redondo del servo. Media vuelta recoge 41 mm de hilo.",["5 unidades","PETG","100 % relleno","~38 g las 5"]],
+["anilla_guia","Anilla guía","Base curva para el dedo y 4 agujeros para coser. Por la palma el hilo, por el dorso la goma.",["30 unidades","PETG o TPU","capa 0,12 mm","~10 g todas"]],
+["dedal","Dedales","Uno por dedo, cada uno con su diámetro. Ojal en la palma para el hilo y en el dorso para la goma.",["5 tallas","PETG o TPU","sin soportes","~9 g"]],
+["anclaje_muneca","Anclaje de muñeca","Pieza curva para la parte de la palma de la muñeca. Aquí acaban los 5 tubos y salen los hilos.",["1 unidad","PETG","de pie, sin soportes","~11 g"]]
+];
+document.getElementById('parts').innerHTML=PARTS.map(p=>`<article class="part"><img src="png/${p[0]}.png" alt="${p[1]} en OpenSCAD" loading="lazy"><div><h3>${p[1]}</h3><p>${p[2]}</p><p><code>${p[0]}.scad</code> · <code>${p[0]}.stl</code></p>${p[3].map(t=>`<span class="tag">${t}</span>`).join('')}</div></article>`).join('');
+const PINS=[["Pulgar","1","D3","lado pulgar"],["Índice","3","D5","lado pulgar"],["Corazón","5","D6","lado pulgar"],["Anular","4","D9","lado meñique"],["Meñique","2","D10","lado meñique"]];
+document.getElementById('pins').innerHTML=PINS.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const BOM=[
+["Servo MG996R (engranaje metálico)","un dedo cada uno",5,30],
+["Arduino Nano (clon) + cable USB","control, conectado al PC",1,8],
+["Fuente 6 V 5 A con jack 5,5×2,1","alimentar los servos",1,13],
+["Adaptador jack hembra con bornas + interruptor","entrada de la fuente y corte rápido",1,3],
+["Placa perforada, tiras de pines, condensador 1000 µF 16 V","placa de reparto de los servos",1,4],
+["Cable 0,75 mm² rojo/negro (1 m) + cables dupont","potencia y señales",1,4],
+["Guante de neopreno (pesca/buceo/gym)","base de todo",1,12],
+["Hilo de pesca trenzado PE 0,4 mm","tendones",1,7],
+["Tubo PTFE 2×4 mm (2 m)","fundas del antebrazo a la muñeca",1,6],
+["Goma elástica redonda 1,5 a 2 mm","abrir los dedos",1,3],
+["Velcro 25 mm y 20 mm (1 m de cada)","base al antebrazo y anclaje de muñeca",1,5],
+["Plancha goma EVA 10 mm","que la base asiente en el brazo",1,3],
+["Tornillería M3 (surtido) + epoxi","servos, poleas, topes",1,7],
+["Filamento PETG (unos 140 g de una bobina)","todas las piezas impresas",1,4]
+];
+document.getElementById('bom').innerHTML=BOM.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]} €</td></tr>`).join('');
+document.getElementById('tot').textContent='≈ '+BOM.reduce((s,r)=>s+r[3],0)+' €';
+const TL=[["Investigación","2026-10-19","2026-10-30"],["Diseño mecánico y electrónico","2026-11-02","2026-11-20"],["Compra de materiales","2026-11-23","2026-12-04"],["Fabricación (impresión 3D)","2026-12-09","2026-12-22"],["Montaje","2027-01-08","2027-01-22"],["Programación","2027-01-25","2027-02-05"],["Pruebas","2027-02-08","2027-02-19"],["Validación","2027-02-22","2027-03-19"],["Memoria técnica","2027-03-22","2027-04-16"],["Preparar la defensa","2027-04-19","2027-05-07"],["Revisión final","2027-05-10","2027-05-21"],["Defensa","2027-05-24","2027-05-24"]];
+const d0=new Date();const today=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+const fmt=s=>{const [y,m,d]=s.split('-');return +d+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]};
+document.getElementById('tl').innerHTML=TL.map(([n,a,b])=>{const st=today>b?'done':today>=a?'now':'';return `<li class="${st}"><time>${a===b?fmt(a):fmt(a)+' – '+fmt(b)}</time><span>${n}</span><span class="st">${st==='done'?'pasada':st==='now'?'ahora':'pendiente'}</span></li>`}).join('');
+}
+</script>
+
+<script>
+window.__fail=m=>{const l=document.getElementById('loading');if(l)l.innerHTML='<div style="max-width:440px;text-align:center;padding:16px">No se ha podido cargar el visor 3D.<br><small>'+String(m).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</small></div>'};
+window.addEventListener('error',e=>{const g=e.target;if(g&&g.tagName&&g.tagName!=='SCRIPT')return;window.__fail(e.message||'No se pudo cargar '+(g&&g.src||'un archivo'))},true);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+if(!window.THREE)window.__fail("No se pudo descargar three.js (¿sin internet?)");
+else try{
+const {OrbitControls,RoundedBoxGeometry,RoomEnvironment,CSS2DRenderer,CSS2DObject}=THREE;
+const $=id=>document.getElementById(id);
+const host=$('c3d');
+/* ---------- estado de los dedos (0 abierto, 100 cerrado); orden: pulgar, índice, corazón, anular, meñique ---------- */
+const NAMES=['Pulgar','Índice','Corazón','Anular','Meñique'];
+const OPEN=[10,10,10,10,10],CLOSE=[140,170,170,165,150];
+const target=[0,0,0,0,0],pos=[0,0,0,0,0],real=[0,0,0,0,0];
+let msPerDeg=8,connected=false,port=null,writer=null,reader=null,rC=null,wC=null,dirty=true;
+
+/* ---------- escena ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const lr=new CSS2DRenderer();lr.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';host.appendChild(lr.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b1e23);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(35,1,5,5000);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=120;ctl.maxDistance=1600;
+scene.add(new THREE.HemisphereLight(0xdde6ff,0x3a3027,0.5));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(180,420,260);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-460,right:300,top:300,bottom:-300,near:10,far:1200});sun.shadow.bias=-0.0004;scene.add(sun);
+const TABLE=-150;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:0x5a5148,roughness:.9}));
+floor.rotation.x=-Math.PI/2;floor.position.y=TABLE;floor.receiveShadow=true;scene.add(floor);
+
+/* ---------- materiales ---------- */
+function noiseTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const d=g.createImageData(256,256);
+  for(let i=0;i<d.data.length;i+=4){const v=110+Math.random()*90;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);return t}
+const nz=noiseTex();
+const M={
+ glove:new THREE.MeshPhysicalMaterial({color:0x2a2e35,roughness:.92,sheen:1,sheenRoughness:.7,sheenColor:new THREE.Color(0x6a7486),bumpMap:nz,bumpScale:.6}),
+ cuff:new THREE.MeshPhysicalMaterial({color:0x1d2026,roughness:.95,sheen:.8,sheenColor:new THREE.Color(0x505a6a),bumpMap:nz,bumpScale:.4}),
+ skin:new THREE.MeshPhysicalMaterial({color:0xd29a78,roughness:.55,sheen:.4,sheenColor:new THREE.Color(0xffd0b8)}),
+ petg:new THREE.MeshPhysicalMaterial({color:0xf08a24,roughness:.35,clearcoat:.35,clearcoatRoughness:.4}),
+ black:new THREE.MeshStandardMaterial({color:0x17181a,roughness:.55}),
+ label:new THREE.MeshStandardMaterial({color:0x2d3138,roughness:.4}),
+ metal:new THREE.MeshStandardMaterial({color:0xc9ccd1,metalness:1,roughness:.3}),
+ gold:new THREE.MeshStandardMaterial({color:0xd8b25a,metalness:1,roughness:.35}),
+ pcb:new THREE.MeshStandardMaterial({color:0x1d4fae,roughness:.5}),
+ perf:new THREE.MeshStandardMaterial({color:0x2c6e3c,roughness:.6}),
+ ptfe:new THREE.MeshPhysicalMaterial({color:0xf2f4f6,roughness:.15,transmission:.55,thickness:1.5,transparent:true,opacity:.85}),
+ line:new THREE.MeshStandardMaterial({color:0xe0281e,roughness:.45}),
+ elastic:new THREE.MeshStandardMaterial({color:0x2f6fe0,roughness:.6}),
+ velcro:new THREE.MeshStandardMaterial({color:0x141518,roughness:1,bumpMap:nz,bumpScale:1}),
+ foam:new THREE.MeshStandardMaterial({color:0x2e3a48,roughness:1}),
+ wB:new THREE.MeshStandardMaterial({color:0x6b3e1e,roughness:.5}),wR:new THREE.MeshStandardMaterial({color:0xc8261c,roughness:.5}),wO:new THREE.MeshStandardMaterial({color:0xf08a24,roughness:.5}),
+ wK:new THREE.MeshStandardMaterial({color:0x111111,roughness:.5}),wG:new THREE.MeshStandardMaterial({color:0x8a8f99,roughness:.5}),wY:new THREE.MeshStandardMaterial({color:0xe8c23a,roughness:.5}),
+petg2:null,
+ cap:new THREE.MeshStandardMaterial({color:0x1d2a5a,roughness:.4}),term:new THREE.MeshStandardMaterial({color:0x2a7fd4,roughness:.5})
+};
+M.petg2=M.petg.clone();M.petg2.side=THREE.DoubleSide;
+const sh=m=>{m.castShadow=true;m.receiveShadow=true;return m};
+const mesh=(g,m,p,parent=scene)=>{const o=sh(new THREE.Mesh(g,m));if(p)o.position.set(...p);parent.add(o);return o};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const labels=[];
+function label(text,obj,p,cls=''){const d=document.createElement('div');d.className='lbl '+cls;d.textContent=text;const o=new CSS2DObject(d);o.position.set(...p);obj.add(o);labels.push(o);return o}
+
+/* ---------- antebrazo (sección elíptica) ---------- */
+function loft(rings,seg=48,cap=false){
+  const pts=[],idx=[],uv=[];
+  rings.forEach((r,j)=>{for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2;pts.push(r.x,(r.cy||0)+r.ry*Math.cos(t),r.rz*Math.sin(t));uv.push(i/seg*3,j/(rings.length-1)*4)}});
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+const arm=t=>({ry:21+13*Math.pow(1-t,1.4),rz:29+13*Math.pow(1-t,1.2)}); // t: 0 codo, 1 muñeca
+const X0=-330,X1=-25;
+const ringsArm=[];for(let k=0;k<=24;k++){const t=k/24;const r=arm(t);ringsArm.push({x:X0+(X1-X0)*t,ry:r.ry,rz:r.rz})}
+mesh(loft(ringsArm),M.skin);
+const endCap=mesh(new THREE.CircleGeometry(1,40),M.skin,[X0,0,0]);endCap.scale.set(arm(0).rz,arm(0).ry,1);endCap.rotation.y=-Math.PI/2;
+const armAt=x=>arm((x-X0)/(X1-X0));
+
+/* ---------- mano con guante ---------- */
+const hand=new THREE.Group();hand.scale.z=-1;scene.add(hand); // mano derecha: pulgar hacia +Z
+mesh(loft([{x:-62,ry:23.5,rz:31.5},{x:-40,ry:22.5,rz:31},{x:-15,ry:19.5,rz:32},{x:6,ry:16,rz:38},{x:16,ry:15,rz:41}]),M.cuff,null,hand);
+const palm=mesh(new RoundedBoxGeometry(96,28,86,5,12),M.glove,[52,0,0],hand);
+const knuck=mesh(new RoundedBoxGeometry(18,26,80,4,11),M.glove,[94,1,0],hand);
+const FING=[null,{x:94,z:-28,L:[44,26,21],r:9.3},{x:97,z:-9,L:[48,29,23],r:9.7},{x:94,z:10,L:[45,27,22],r:9.3},{x:88,z:28,L:[35,21,19],r:8.3}];
+const MAXF=[[78,95,62],[78,95,62],[78,95,62],[78,95,62]];
+const fingers=[];
+function phalanxChain(parent,L,r,isThumb){
+  const joints=[];let p=parent;
+  L.forEach((len,k)=>{
+    const j=new THREE.Group();if(k>0)j.position.x=L[k-1];p.add(j);joints.push(j);
+    const cl=Math.max(1,len-1.1*r);const m=mesh(new THREE.CapsuleGeometry(r*(k===2?.94:1),cl,8,20),M.glove,[len/2,0,0],j);m.rotation.z=-Math.PI/2;
+    if(k<2||isThumb&&k<2){mesh(new RoundedBoxGeometry(8,3.4,9,2,1.2),M.petg,[len*.5,-(r+1.4),0],j);mesh(new RoundedBoxGeometry(7,3,8,2,1.1),M.petg,[len*.5,r+1.3,0],j)}
+    else mesh(new RoundedBoxGeometry(7,3.2,8,2,1.1),M.petg,[len*.35,-(r*.94+1.4),0],j);
+    p=j;
+  });
+  const dist=joints[joints.length-1],Ld=L[L.length-1];
+  const cap=mesh(new THREE.CapsuleGeometry(r+1.1,9,8,20),M.petg,[Ld-6,0,0],dist);cap.rotation.z=-Math.PI/2;
+  mesh(new THREE.TorusGeometry(2.4,1,8,16),M.petg,[Ld-3,-(r+3.3),0],dist);
+  mesh(new THREE.TorusGeometry(2.4,1,8,16),M.petg,[Ld-3,(r+3.3),0],dist);
+  return joints;
+}
+for(let i=1;i<5;i++){
+  const f=FING[i];const base=new THREE.Group();base.position.set(f.x-6,1,f.z);hand.add(base);
+  fingers[i]={joints:phalanxChain(base,f.L,f.r,false),f};
+}
+// pulgar
+const tRoot=new THREE.Group();tRoot.position.set(22,-5,-34);hand.add(tRoot);
+const tRoll=new THREE.Group();tRoll.rotation.x=-1.0;tRoot.add(tRoll);
+fingers[0]={joints:phalanxChain(tRoll,[40,31,26],10.4,true),f:{L:[40,31,26],r:10.4}};
+// anillas de la palma (fijas)
+const palmRings=[[[28,-15,-24]],[[45,-15,-18],[80,-15,-27]],[[45,-15,-5],[82,-15,-9]],[[45,-15,7],[80,-15,10]],[[42,-15,18],[76,-15,27]]];
+palmRings.forEach(rs=>rs.forEach(p=>mesh(new RoundedBoxGeometry(9,3.4,8,2,1.2),M.petg,p,hand)));
+// anclajes de la goma en el dorso
+const backAnch=[[24,15.5,-30],[40,15.5,-27],[40,15.5,-9],[40,15.5,10],[38,15.5,27]];
+backAnch.forEach(p=>mesh(new RoundedBoxGeometry(8,3,8,2,1.2),M.petg,p,hand));
+// anclaje de muñeca (pieza curva en la cara de la palma)
+const anch=new THREE.Group();anch.position.set(-30,0,0);hand.add(anch);
+{const g=new THREE.CylinderGeometry(1,1,26,48,1,true,1.5*Math.PI-0.95,1.9);const m=mesh(g,M.petg,[13,0,0],anch);m.rotation.z=Math.PI/2;
+ m.scale.set(1,1,1);m.geometry.scale(23.4,1,33.2);m.material=M.petg.clone();m.material.side=THREE.DoubleSide;}
+const ANCH_Z=[-17,-8.5,0,8.5,17];
+ANCH_Z.forEach(z=>{const b=mesh(new THREE.CylinderGeometry(4,4,26,20),M.petg,[13,-27,z],anch);b.rotation.z=Math.PI/2});
+mesh(new THREE.BoxGeometry(22,1.6,74),M.velcro,[13,-24.5,0],anch).visible=false;
+// correa del anclaje alrededor de la muñeca
+mesh(loft([{x:-24,ry:24.6,rz:33.6},{x:-4,ry:24.4,rz:33.4}]),M.velcro,null,hand);
+
+/* ---------- base de servos sobre el antebrazo (mismas cotas que base_servos.scad) ---------- */
+const S={L:40.7,W:19.7,tab:54,flH:27,pitch:30,off:40.7/2-10.2,rg:13};
+const BX=-170,armTop=armAt(BX).ry,FOAM=10,FALDA=28,DECK=3;
+const deckY=armTop+FOAM+FALDA; // cara de abajo de la bandeja... la de arriba es deckY+DECK
+const base=new THREE.Group();base.position.set(BX,deckY+DECK,0);scene.add(base); // origen = cara de arriba de la bandeja
+const baseL=4*S.pitch+S.W+5+24,baseW=49.5+6+5+32;
+mesh(new THREE.BoxGeometry(baseL,DECK,baseW),M.petg,[0,-DECK/2,0],base);
+[[0,-(baseW/2-1.25),baseL,2.5],[0,(baseW/2-1.25),baseL,2.5]].forEach(w=>mesh(new THREE.BoxGeometry(w[2],FALDA,w[3]),M.petg,[w[0],-DECK-FALDA/2,w[1]],base));
+[-1,1].forEach(s=>mesh(new THREE.BoxGeometry(2.5,FALDA,baseW),M.petg,[s*(baseL/2-1.25),-DECK-FALDA/2,0],base));
+mesh(new THREE.BoxGeometry(baseL+6,FOAM,Math.min(baseW,2*armTop+40)),M.foam,[0,-DECK-FALDA-FOAM/2,0],base);
+const xs=i=>(i-2)*S.pitch,side=i=>i%2===0?1:-1; // servos 1,3,5 sacan el hilo hacia el lado del pulgar
+const pulleys=[],tangW=[],topeW=[];
+const SERVO_OF=[0,2,4,3,1]; // dedo -> servo (pulgar 1, índice 3, corazón 5, anular 4, meñique 2)
+function pulleyGeo(){const p=[[1.7,0],[17,0],[17,4],[13,5],[13,8],[17,9],[17,10.5],[1.7,10.5]].map(a=>new THREE.Vector2(a[0],a[1]));return new THREE.LatheGeometry(p,64)}
+const pg=pulleyGeo();
+const wraps=[];
+for(let i=0;i<5;i++){
+  const g=new THREE.Group();g.position.set(xs(i),0,0);base.add(g);
+  mesh(new THREE.BoxGeometry(S.W,36.5,S.L),M.black,[0,9.5-36.5/2,0],g);
+  mesh(new THREE.BoxGeometry(S.W,2.5,S.tab),M.black,[0,1.25,0],g);
+  const lb=mesh(new THREE.BoxGeometry(S.W+.3,14,S.L*.7),M.label,[0,-10,0],g);
+  mesh(new THREE.CylinderGeometry(6.5,6.5,3,24),M.black,[0,11,side(i)*S.off],g);
+  [-1,1].forEach(a=>[-1,1].forEach(b=>mesh(new THREE.CylinderGeometry(2.6,2.6,2,10),M.metal,[a*5,3.4,b*24.75],g)));
+  const pu=new THREE.Group();pu.position.set(0,15.4,side(i)*S.off);g.add(pu);
+  mesh(pg,M.petg2,null,pu);
+  mesh(new THREE.CylinderGeometry(3,3,1.5,12),M.metal,[0,10,0],pu);
+  mesh(new THREE.BoxGeometry(5,1.5,3),M.line,[7.6,10.6,0],pu); // nudo
+  pulleys[i]=pu;
+  const wr=mesh(new THREE.TorusGeometry(13.3,.55,6,40,Math.PI),M.line,[0,6.5,0],pu);wr.rotation.x=Math.PI/2;wraps[i]=wr;
+  // tangente (sale a 45° hacia la muñeca y hacia su lado) y tope
+  const a=Math.SQRT1_2,s=side(i);
+  const tl=V(xs(i)-S.rg*a,15.4+6.5,s*(S.off+S.rg*a));
+  const tp=V(tl.x+23*a,0,tl.z+s*23*a);
+  const tope=new THREE.Group();tope.position.copy(tp);tope.rotation.y=-s*Math.PI/4;base.add(tope);
+  mesh(new THREE.BoxGeometry(24,3,9),M.petg,[3,1.5,0],tope);
+  mesh(new THREE.BoxGeometry(12,18,9),M.petg,[0,12,0],tope);
+  const tc=mesh(new THREE.CylinderGeometry(4.5,4.5,12,20),M.petg,[0,21.9,0],tope);tc.rotation.z=Math.PI/2;
+  mesh(new THREE.CylinderGeometry(2.6,2.6,1.5,10),M.metal,[9,3.6,0],tope);
+  tangW[i]=tl;topeW[i]={c:V(tp.x,21.9,tp.z),out:V(tp.x+6*a,21.9,tp.z+s*6*a),dir:V(a,0,s*a)};
+}
+label('Base de servos (PETG)',base,[-baseL/2+10,-20,baseW/2],'o');
+label('Polea Ø26',base,[xs(2),28,-S.off],'o');
+label('Tope de tubo',base,[topeW[4].c.x,34,topeW[4].c.z],'o');
+label('MG996R',base,[xs(1),-4,baseW/2-24]);
+// correas de velcro alrededor del brazo y la base
+[-1,1].forEach(s=>{const x=BX+s*(baseL/2-22);const r=armAt(x);mesh(loft([{x:x-12.5,ry:r.ry+2,rz:r.rz+2},{x:x+12.5,ry:r.ry+2,rz:r.rz+2}]),M.velcro);
+  [-1,1].forEach(q=>mesh(new THREE.BoxGeometry(25,armTop+FOAM+6,1.6),M.velcro,[x,(armTop+FOAM+6)/2-2,q*(baseW/2+.8)]))});
+
+/* ---------- tubos PTFE (fijos) ---------- */
+const ANCH_END=z=>V(-30+hand.position.x+0.1,-27,z); // entrada al anclaje (lado codo)
+const ANCH_OUT=z=>V(-4,-27,z);
+for(let f=0;f<5;f++){
+  const i=SERVO_OF[f],s=side(i),t=topeW[i];
+  const st=base.localToWorld(t.out.clone()),d=t.dir.clone();
+  const z=-ANCH_Z[f]; // la mano está en espejo
+  const pts=[st,st.clone().add(d.multiplyScalar(22)),V(BX+60,armTop+6,s*(armAt(BX+60).rz+12)),V(-75,0,s*(armAt(-75).rz+9)+z*.2),V(-52,-24,z*1.3),ANCH_END(z)];
+  const c=new THREE.CatmullRomCurve3(pts,false,'centripetal');
+  mesh(new THREE.TubeGeometry(c,80,2,10),M.ptfe);
+}
+label('Funda PTFE',scene,[-95,8,armAt(-95).rz+12]);
+label('Anclaje muñeca',scene,[-17,-36,0],'o');
+
+/* ---------- mesa: Arduino, placa de reparto, fuente ---------- */
+const desk=new THREE.Group();desk.position.set(-260,TABLE,170);scene.add(desk);
+// Arduino Nano
+const nano=new THREE.Group();nano.position.set(60,0,0);desk.add(nano);
+mesh(new THREE.BoxGeometry(43,1.6,18),M.pcb,[0,6,0],nano);
+mesh(new THREE.BoxGeometry(9,4,8),M.metal,[-22,8.5,0],nano);
+mesh(new THREE.BoxGeometry(9,1.4,9),M.black,[4,7.5,0],nano);mesh(new THREE.BoxGeometry(5,1.5,3),M.metal,[-10,7.5,4],nano);
+[-1,1].forEach(s=>{mesh(new THREE.BoxGeometry(38,2.5,2.5),M.black,[1,3.6,s*7.6],nano);for(let k=0;k<15;k++)mesh(new THREE.BoxGeometry(.6,6,.6),M.gold,[-17+k*2.54,2,s*7.6],nano)});
+label('Arduino Nano',nano,[0,14,0]);
+// placa de reparto
+const perf=new THREE.Group();perf.position.set(150,0,-10);desk.add(perf);
+mesh(new THREE.BoxGeometry(70,1.6,50),M.perf,[0,6,0],perf);
+for(let k=0;k<5;k++){mesh(new THREE.BoxGeometry(2.5,8.5,7.6),M.black,[-22+k*11,11,-12],perf);for(let q=0;q<3;q++)mesh(new THREE.BoxGeometry(.6,6,.6),M.gold,[-22+k*11,17,-14.5+q*2.54],perf)}
+mesh(new THREE.CylinderGeometry(5,5,13,20),M.cap,[22,13.5,12],perf);
+mesh(new THREE.BoxGeometry(10,10,7.5),M.term,[-24,12,14],perf);
+[-12,6].forEach((x,k)=>mesh(new THREE.BoxGeometry(2,1.6,40),k?M.wK:M.wR,[x,7.6,2],perf));
+label('Placa de reparto',perf,[0,24,0]);
+// fuente
+const psu=new THREE.Group();psu.position.set(300,0,40);desk.add(psu);
+mesh(new RoundedBoxGeometry(110,32,55,4,5),M.black,[0,16,0],psu);mesh(new THREE.BoxGeometry(60,.5,30),M.label,[0,32.3,0],psu);
+label('Fuente 6 V 5 A',psu,[0,40,0]);
+// cables
+const wire=(pts,r,m)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),70,r,8),m);
+const dw=(x,y,z)=>desk.localToWorld(V(x,y,z));
+wire([dw(245,16,40),dw(215,4,30),dw(180,3,20),dw(126,13,14)],2.2,M.wK);
+wire([dw(126,13,14),dw(140,8,10)],1,M.wR);
+// cable de servos: sale de la base por el lado del codo y baja a la placa
+const outC=base.localToWorld(V(-baseL/2-2,-DECK-FALDA+8,0));
+[[M.wB,-2.2],[M.wR,0],[M.wO,2.2]].forEach(([m,o])=>wire([outC.clone().add(V(0,0,o)),outC.clone().add(V(-40,-10,o)),V(-330,-60,60+o),dw(120,30,-30+o),dw(150,17,-14+o)],1.1,m));
+// señales Nano -> placa
+[M.wY,M.wO,M.wG].forEach((m,k)=>wire([dw(60+(k-1)*5,7,-7.6),dw(80+k*4,22,-20),dw(128+k*11,20,-20),dw(128+k*11,17,-14)],.7,m));
+// USB al PC
+wire([dw(36,8.5,0),dw(0,4,-10),dw(-140,2,-60),dw(-260,1,-120)],2.4,M.wG);
+label('USB al PC',desk,[-120,6,-50]);
+
+/* ---------- tendones y gomas (se recalculan al moverse) ---------- */
+const tendons=[],elastics=[],inner=[];
+for(let f=0;f<5;f++){tendons[f]=mesh(new THREE.BufferGeometry(),M.line);elastics[f]=mesh(new THREE.BufferGeometry(),M.elastic);inner[f]=mesh(new THREE.BufferGeometry(),M.line)}
+const tmp=V(0,0,0);
+function wp(obj,x,y,z){return obj.localToWorld(V(x,y,z))}
+function pose(){
+  for(let f=0;f<5;f++){
+    const p=pos[f]/100,F=fingers[f],J=F.joints;
+    if(f===0){tRoot.rotation.set(0,0.62-0.5*p,-0.12-0.12*p);[30,45,60].forEach((a,k)=>J[k].rotation.z=-a*Math.PI/180*p)}
+    else MAXF[f-1].forEach((a,k)=>J[k].rotation.z=-a*Math.PI/180*p);
+  }
+  scene.updateMatrixWorld(true);
+  for(let f=0;f<5;f++){
+    const p=pos[f]/100,F=fingers[f],J=F.joints,L=F.f.L,r=F.f.r,z=ANCH_Z[f];
+    const pts=[hand.localToWorld(ANCH_OUT(z).clone())];
+    palmRings[f].forEach(q=>pts.push(hand.localToWorld(V(q[0],q[1]-2.6,q[2]))));
+    J.forEach((j,k)=>{if(k<2)pts.push(wp(j,L[k]*.5,-(r+1.7),0));else pts.push(wp(j,L[k]*.35,-(r*.94+1.7),0))});
+    pts.push(wp(J[2],L[2]-3,-(r+3.3),0));
+    setTube(tendons[f],pts,.55);
+    const e=[hand.localToWorld(V(...backAnch[f]).add(V(0,1.8,0)))];
+    J.forEach((j,k)=>{if(k<2)e.push(wp(j,L[k]*.5,r+1.6,0))});
+    e.push(wp(J[2],L[2]-3,r+3.3,0));
+    setTube(elastics[f],e,.75);
+    // del tangente de la polea al tope
+    const i=SERVO_OF[f];
+    setTube(inner[f],[base.localToWorld(tangW[i].clone()),base.localToWorld(topeW[i].c.clone())],.5,true);
+    pulleys[i].rotation.y=-side(i)*p*Math.PI;
+    wraps[i].geometry.dispose();wraps[i].geometry=new THREE.TorusGeometry(13.3,.55,6,40,Math.PI*(0.25+p));
+  }
+}
+function setTube(m,pts,r,straight){
+  m.geometry.dispose();
+  const c=straight?new THREE.LineCurve3(pts[0],pts[1]):new THREE.CatmullRomCurve3(pts,false,'centripetal');
+  m.geometry=new THREE.TubeGeometry(c,straight?2:Math.max(24,pts.length*10),r,6);
+}
+label('Hilo trenzado (cierra)',hand,[55,-30,-48],'r');
+label('Goma (abre)',hand,[60,28,22]);
+label('Dedal',fingers[2].joints[2],[20,10,0],'o');
+label('Anillas guía',fingers[1].joints[1],[14,-24,0],'o');
+label('Guante neopreno',hand,[45,22,-30]);
+
+/* ---------- cámara ---------- */
+const VIEWS={libre:[[150,230,420],[-90,0,0]],lateral:[[-60,20,640],[-70,10,0]],palma:[[120,-360,140],[20,-10,0]],servos:[[-120,230,190],[BX,60,0]],mesa:[[-80,120,520],[-150,TABLE+20,170]]};
+let camAnim=null;
+function goView(v,instant){const [p,t]=VIEWS[v];if(instant){cam.position.set(...p);ctl.target.set(...t);return}camAnim={p0:cam.position.clone(),t0:ctl.target.clone(),p1:V(...p),t1:V(...t),k:0}}
+goView('libre',true);
+$('cams').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;document.querySelectorAll('#cams [data-v]').forEach(x=>x.classList.toggle('act',x===b));goView(b.dataset.v,matchMedia('(prefers-reduced-motion: reduce)').matches)});
+let showL=true;$('bLbl').onclick=()=>{showL=!showL;host.classList.toggle('hidelbl',!showL);$('bLbl').textContent='Etiquetas: '+(showL?'sí':'no')};
+
+function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);lr.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(host);resize();
+
+/* ---------- mandos ---------- */
+$('fingers').innerHTML=NAMES.map((n,i)=>`<div class="f"><label for="s${i}">${n}</label><input type="range" id="s${i}" min="0" max="100" value="0"><output id="o${i}">0 %</output></div>`).join('');
+const tm={};
+NAMES.forEach((n,i)=>$('s'+i).addEventListener('input',e=>{target[i]=+e.target.value;$('o'+i).textContent=target[i]+' %';clearTimeout(tm[i]);tm[i]=setTimeout(()=>send(`D ${i} ${target[i]}`),60)}));
+function setAll(v,cmd){v.forEach((x,i)=>{target[i]=x;$('s'+i).value=x;$('o'+i).textContent=x+' %'});send(cmd||'M '+v.join(' '))}
+const PRE=[['Puño',[100,100,100,100,100]],['Pinza',[70,70,0,0,0]],['Señalar',[100,0,100,100,100]],['Agarre',[50,55,55,55,55]]];
+$('presets').innerHTML=PRE.map((p,i)=>`<button type="button" class="small" data-p="${i}">${p[0]}</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setAll(PRE[+b.dataset.p][1])});
+$('bA').onclick=()=>setAll([0,0,0,0,0],'A');$('bC').onclick=()=>setAll([100,100,100,100,100],'C');
+function stop(){(connected?real:pos).forEach((x,i)=>{target[i]=Math.round(x);$('s'+i).value=target[i];$('o'+i).textContent=target[i]+' %'});send('P')}
+$('bP').onclick=stop;
+$('vel').addEventListener('input',e=>{msPerDeg=+e.target.value;$('velo').textContent=msPerDeg+' ms/°';clearTimeout(tm.v);tm.v=setTimeout(()=>send('V '+msPerDeg),100)});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,summary'))return;const k=e.key.toLowerCase();if(k===' '&&e.target.closest('button'))return;
+  if(k==='a')$('bA').click();else if(k==='c')$('bC').click();else if(k===' '){e.preventDefault();stop()}});
+
+/* ---------- USB (Web Serial) ---------- */
+const lines=[];function log(t){lines.push(t);if(lines.length>60)lines.shift();$('log').textContent=lines.join('\n');$('log').scrollTop=1e6}
+async function send(c){if(!connected||!writer)return;try{await writer.write(c+'\n');log('> '+c)}catch(e){log('Error: '+e.message)}}
+function setMode(on){connected=on;$('pill').classList.toggle('on',on);$('modo').textContent=on?'Conectado al Arduino':'Simulación';$('bCon').hidden=on;$('bDis').hidden=!on}
+$('bCon').onclick=async()=>{
+  if(!('serial' in navigator)){$('help').hidden=false;log('Este navegador no tiene Web Serial.');return}
+  try{port=await navigator.serial.requestPort();await port.open({baudRate:115200})}
+  catch(e){if(e.name==='NotFoundError'){log('No se eligió puerto.');return}$('help').hidden=false;log('No se pudo conectar: '+e.message);return}
+  const enc=new TextEncoderStream();wC=enc.readable.pipeTo(port.writable).catch(()=>{});writer=enc.writable.getWriter();
+  const dec=new TextDecoderStream();rC=port.readable.pipeTo(dec.writable).catch(()=>{});reader=dec.readable.getReader();
+  setMode(true);log('Puerto abierto, esperando al Arduino...');readLoop();setTimeout(()=>{send('V '+msPerDeg);send('?')},2200);
+};
+async function readLoop(){let buf='';try{for(;;){const {value,done}=await reader.read();if(done)break;buf+=value;let k;
+  while((k=buf.indexOf('\n'))>=0){const l=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!l)continue;
+    if(l[0]==='S'){const v=l.slice(1).trim().split(/\s+/).map(Number);if(v.length===5&&v.every(Number.isFinite))v.forEach((x,i)=>real[i]=Math.max(0,Math.min(100,x)))}else log('< '+l)}}}
+  catch(e){log('Lectura cortada: '+e.message)}finally{try{reader.releaseLock()}catch(e){}}}
+$('bDis').onclick=async()=>{try{await reader?.cancel()}catch(e){}await rC;try{await writer?.close()}catch(e){}await wC;try{await port?.close()}catch(e){}port=writer=reader=null;setMode(false);log('Desconectado.')};
+if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===port||e.port===port){port=writer=reader=null;setMode(false);log('Arduino desenchufado.')}});
+
+/* ---------- bucle ---------- */
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(100,now-last);last=now;
+  for(let i=0;i<5;i++){const goal=connected?real[i]:target[i];const range=Math.max(1,Math.abs(CLOSE[i]-OPEN[i]));
+    const step=connected?dt*.25:dt/msPerDeg/range*100;const d=goal-pos[i];if(Math.abs(d)>.05){pos[i]+=Math.sign(d)*Math.min(Math.abs(d),step);dirty=true}}
+  if(dirty){pose();dirty=false}
+  if(camAnim){camAnim.k=Math.min(1,camAnim.k+dt/700);const e=1-Math.pow(1-camAnim.k,3);cam.position.lerpVectors(camAnim.p0,camAnim.p1,e);ctl.target.lerpVectors(camAnim.t0,camAnim.t1,e);if(camAnim.k>=1)camAnim=null}
+  ctl.update();renderer.render(scene,cam);lr.render(scene,cam);
+  requestAnimationFrame(tick);
+}
+pose();$('loading').remove();requestAnimationFrame(tick);
+log('Modo simulación. Conectad el Arduino para mover el guante de verdad.');
+}catch(err){console.error(err);window.__fail(err&&err.message||err)}
+</script>
+</body>
+</html>
